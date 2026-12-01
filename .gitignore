@@ -1,0 +1,30 @@
+# Compiled & Build outputs
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Environment & Secrets (ASLA Git'e atılmaz)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE & Editors
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS Generated
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
