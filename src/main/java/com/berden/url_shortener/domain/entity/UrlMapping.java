@@ -4,30 +4,25 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
-import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "url_mappings")
-public class UrlMapping {
+public class UrlMapping implements Persistable<Long> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "url_id_seq_gen")
-    @SequenceGenerator(
-        name = "url_id_seq_gen",
-        sequenceName = "url_id_seq",
-        allocationSize = 50
-    )
     private Long id;
 
     @Column(name = "short_code", nullable = false, unique = true, length = 32)
@@ -60,23 +55,28 @@ public class UrlMapping {
     @Column(name = "version", nullable = false)
     private Long version;
 
+    @Transient
+    private boolean isNew = true;
+
     protected UrlMapping() {
-        // JPA için zorunlu parametresiz yapıcı
     }
 
     public UrlMapping(
+        Long id,
         String shortCode,
         String originalUrl,
         String originalUrlHash,
         boolean customAlias,
         Instant expiresAt
     ) {
+        this.id = id;
         this.shortCode = shortCode;
         this.originalUrl = originalUrl;
         this.originalUrlHash = originalUrlHash;
         this.customAlias = customAlias;
         this.expiresAt = expiresAt;
         this.status = UrlStatus.ACTIVE;
+        this.isNew = true;
     }
 
     @PrePersist
@@ -89,6 +89,17 @@ public class UrlMapping {
     @PreUpdate
     void onUpdate() {
         this.updatedAt = Instant.now();
+    }
+
+    @PostPersist
+    @PostLoad
+    void markNotNew() {
+        this.isNew = false;
+    }
+
+    @Override
+    public boolean isNew() {
+        return this.isNew;
     }
 
     public boolean isExpiredAt(Instant referenceTime) {
@@ -104,16 +115,13 @@ public class UrlMapping {
         this.status = UrlStatus.EXPIRED;
     }
 
+    @Override
     public Long getId() {
         return id;
     }
 
     public String getShortCode() {
         return shortCode;
-    }
-
-    public void setShortCode(String shortCode) {
-        this.shortCode = shortCode;
     }
 
     public String getOriginalUrl() {
